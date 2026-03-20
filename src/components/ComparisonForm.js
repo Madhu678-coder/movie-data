@@ -12,7 +12,7 @@ const ComparisonForm = ({ onCompare, loading }) => {
   const [selectedTerritory, setSelectedTerritory] = useState('all');
   const [selectedTowns, setSelectedTowns] = useState([]);
   const [townSearch, setTownSearch] = useState('');
-  const [expandedHero, setExpandedHero] = useState(null);
+  const [movieSearch, setMovieSearch] = useState('');
   const [dayCode, setDayCode] = useState('DAY1');
   const [initialLoading, setInitialLoading] = useState(true);
 
@@ -31,25 +31,12 @@ const ComparisonForm = ({ onCompare, loading }) => {
     setInitialLoading(false);
   };
 
-  const toggleHero = (code) => {
-    setExpandedHero(prev => prev === code ? null : code);
-  };
-
   const handleMovieToggle = (code) => {
     setSelectedMovies(prev =>
       prev.includes(code)
         ? prev.filter(m => m !== code)
         : [...prev, code]
     );
-  };
-
-  const handleSelectHeroMovies = (hero) => {
-    const codes = hero.movies.map(m => m.movieCode);
-    setSelectedMovies(prev => {
-      const all = codes.every(c => prev.includes(c));
-      return all ? prev.filter(c => !codes.includes(c))
-                 : [...new Set([...prev, ...codes])];
-    });
   };
 
   const getCurrentTowns = () => {
@@ -86,55 +73,46 @@ const ComparisonForm = ({ onCompare, loading }) => {
     <div className="comparison-form-container">
       <form onSubmit={handleSubmit}>
 
-        {/* HERO */}
+        {/* MOVIES */}
 
         <div className="form-section">
           <h3>🎬 Select Movies</h3>
 
-          <div className="hero-grid">
-            {heroes.map(hero => (
-              <div
-                key={hero.heroCode}
-                className="hero-card"
-                onClick={() => toggleHero(hero.heroCode)}
-              >
-                <div className="hero-header">
+          <button
+            type="button"
+            className="select-all-towns-btn"
+            onClick={() => {
+              const allCodes = heroes.flatMap(h => h.movies.map(m => m.movieCode));
+              const allSelected = allCodes.every(c => selectedMovies.includes(c));
+              setSelectedMovies(allSelected ? [] : allCodes);
+            }}
+          >
+            Select All Movies
+          </button>
 
-                  <div className="hero-left">
-                    <span>{hero.heroName}</span>
-                    <button
-                      type="button"
-                      className="select-hero-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSelectHeroMovies(hero);
-                      }}
-                    >
-                      Select All
-                    </button>
-                  </div>
+          <input
+            className="town-search"
+            placeholder="Search movie..."
+            value={movieSearch}
+            onChange={e => setMovieSearch(e.target.value)}
+          />
 
-                  <span>
-                    {expandedHero === hero.heroCode ? '▲' : '▼'}
-                  </span>
-                </div>
-
-                {expandedHero === hero.heroCode && (
-                  <div className="movie-dropdown" onClick={e => e.stopPropagation()}>
-                    {hero.movies.map(movie => (
-                      <label key={movie.movieCode} className="movie-checkbox-label">
-                        <input
-                          type="checkbox"
-                          checked={selectedMovies.includes(movie.movieCode)}
-                          onChange={() => handleMovieToggle(movie.movieCode)}
-                        />
-                        {movie.title}
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
+          <div className="towns-container">
+            <div className="checkbox-grid">
+              {heroes
+                .flatMap(h => h.movies)
+                .filter(m => m.title.toLowerCase().includes(movieSearch.toLowerCase()))
+                .map(movie => (
+                  <label key={movie.movieCode} className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={selectedMovies.includes(movie.movieCode)}
+                      onChange={() => handleMovieToggle(movie.movieCode)}
+                    />
+                    {movie.title}
+                  </label>
+                ))}
+            </div>
           </div>
 
           {selectedMovies.length > 0 && (
